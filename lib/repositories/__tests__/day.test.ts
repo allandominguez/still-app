@@ -5,6 +5,7 @@ import {
   DayPhotoInput,
   getAllDays,
   getDay,
+  getPhotoDaysMissingColour,
   updateNoteText,
   upsertDay,
   upsertDayPhoto,
@@ -23,9 +24,16 @@ jest.mock('expo-sqlite', () => ({
     }),
     getAllAsync: jest.fn().mockImplementation(async (sql: string) => {
       if (/from day_entries/i.test(sql)) {
-        return [...mockDayStore.values()].sort((a, b) =>
+        const rows = [...mockDayStore.values()].sort((a, b) =>
           (b.date as string).localeCompare(a.date as string),
         )
+        // The mock has no SQL engine, so it stands in for the missing-colour WHERE clause.
+        if (/day_color is null/i.test(sql)) {
+          return rows
+            .filter((r) => r.photo_path !== null && r.day_color === null)
+            .map((r) => ({ date: r.date, photo_path: r.photo_path }))
+        }
+        return rows
       }
       return []
     }),
@@ -296,6 +304,39 @@ describe('getAllDays', () => {
 
     const dates = (await getAllDays()).map((e) => e.date)
     expect(dates).toEqual(['2026-06-08', '2026-06-07', '2026-06-06'])
+  })
+})
+
+describe('getPhotoDaysMissingColour', () => {
+  it('returns an empty array when no entries exist', async () => {
+    expect(await getPhotoDaysMissingColour()).toEqual([])
+  })
+
+  it('returns photo days that have no colour yet, newest first', async () => {
+    await upsertDay(makeInput({ date: '2026-06-06', photo_path: '/a.jpg' }))
+    await upsertDay(makeInput({ date: '2026-06-08', photo_path: '/c.jpg' }))
+    await upsertDay(makeInput({ date: '2026-06-07', photo_path: '/b.jpg' }))
+
+    expect(await getPhotoDaysMissingColour()).toEqual([
+      { date: '2026-06-08', photo_path: '/c.jpg' },
+      { date: '2026-06-07', photo_path: '/b.jpg' },
+      { date: '2026-06-06', photo_path: '/a.jpg' },
+    ])
+  })
+
+  it('leaves out photo days that already have a colour', async () => {
+    await upsertDay(makeInput({ date: '2026-06-07', photo_path: '/b.jpg', day_color: '#A3C4F5' }))
+    await upsertDay(makeInput({ date: '2026-06-08', photo_path: '/c.jpg' }))
+
+    expect(await getPhotoDaysMissingColour()).toEqual([
+      { date: '2026-06-08', photo_path: '/c.jpg' },
+    ])
+  })
+
+  it('leaves out note-only days that have no photo', async () => {
+    await upsertDay(makeInput({ date: '2026-06-08', photo_path: null, note_text: 'Just a note' }))
+
+    expect(await getPhotoDaysMissingColour()).toEqual([])
   })
 })
 

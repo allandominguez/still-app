@@ -85,6 +85,18 @@ export async function getAllDays(): Promise<DayEntry[]> {
   return db.getAllAsync<DayEntry>('SELECT * FROM day_entries ORDER BY date DESC')
 }
 
+export type PhotoDayMissingColour = { date: string; photo_path: string }
+
+// Newest first so the months on screen fill in before the older ones when backfilling.
+export async function getPhotoDaysMissingColour(): Promise<PhotoDayMissingColour[]> {
+  const db = await openDatabase()
+  return db.getAllAsync<PhotoDayMissingColour>(
+    `SELECT date, photo_path FROM day_entries
+     WHERE photo_path IS NOT NULL AND day_color IS NULL
+     ORDER BY date DESC`,
+  )
+}
+
 export async function deleteDay(date: string): Promise<void> {
   const db = await openDatabase()
   await db.runAsync('DELETE FROM day_entries WHERE date = ?', [date])
