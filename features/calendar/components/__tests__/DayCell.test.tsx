@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { Colors } from '../../../../lib/design'
 import { CalendarDayData } from '../../types'
 import { DayCell } from '../DayCell'
 
@@ -33,6 +34,30 @@ describe('DayCell', () => {
       />,
     )
     expect(screen.getByTestId('photo-dot')).toBeTruthy()
+  })
+
+  it("tints the dot with the day's colour", async () => {
+    await render(
+      <DayCell
+        cell={makeCell({ hasPhoto: true, accentColor: '#c8553d' })}
+        size={SIZE}
+        onPress={noop}
+        onLongPress={noop}
+      />,
+    )
+    expect(screen.getByTestId('photo-dot')).toHaveStyle({ backgroundColor: '#c8553d' })
+  })
+
+  it('shows a neutral dot when the photo has no colour yet', async () => {
+    await render(
+      <DayCell
+        cell={makeCell({ hasPhoto: true, accentColor: null })}
+        size={SIZE}
+        onPress={noop}
+        onLongPress={noop}
+      />,
+    )
+    expect(screen.getByTestId('photo-dot')).toHaveStyle({ backgroundColor: Colors.textTertiary })
   })
 
   it('does not show a dot when the day has no photo', async () => {
