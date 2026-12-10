@@ -9,6 +9,7 @@ const mockGetDay = jest.fn()
 const mockUpsertDayPhoto = jest.fn()
 const mockDeletePhoto = jest.fn()
 const mockExtractDayColour = jest.fn()
+const mockTrace = jest.fn()
 const mockUnderlyingDismiss = jest.fn()
 
 jest.mock('../usePhotoPicker', () => ({
@@ -39,6 +40,10 @@ jest.mock('../../../../lib/repositories/day', () => ({
 
 jest.mock('../../../../lib/colour/extractDayColour', () => ({
   extractDayColour: (...args: unknown[]) => mockExtractDayColour(...args),
+}))
+
+jest.mock('../../../../lib/logging/trace', () => ({
+  trace: (...args: unknown[]) => mockTrace(...args),
 }))
 
 jest.mock('../../../../lib/storage/photoStorage', () => ({
@@ -344,6 +349,44 @@ describe('useCapture', () => {
 
       expect(mockUpsertDayPhoto).toHaveBeenCalledWith(
         expect.objectContaining({ date: '2026-06-10', day_color: '#3d7bc8' }),
+      )
+    })
+
+    it('traces how long the colour took with the date and outcome, but never the path or colour', async () => {
+      mockExtractDayColour.mockImplementation(async () => {
+        jest.setSystemTime(Date.now() + 120)
+        return '#c8553d'
+      })
+      const { result } = await renderHook(() => useCapture())
+
+      await act(async () => {
+        await result.current.openSheet('2026-06-15')
+      })
+      await act(async () => {
+        await capturedOnComplete!(RESULT)
+      })
+
+      expect(mockTrace).toHaveBeenCalledWith('[capture] colour', {
+        date: '2026-06-15',
+        outcome: 'filled',
+        ms: 120,
+      })
+    })
+
+    it('traces an unreadable outcome when the colour cannot be extracted', async () => {
+      mockExtractDayColour.mockResolvedValue(null)
+      const { result } = await renderHook(() => useCapture())
+
+      await act(async () => {
+        await result.current.openSheet('2026-06-15')
+      })
+      await act(async () => {
+        await capturedOnComplete!(RESULT)
+      })
+
+      expect(mockTrace).toHaveBeenCalledWith(
+        '[capture] colour',
+        expect.objectContaining({ date: '2026-06-15', outcome: 'unreadable' }),
       )
     })
 
