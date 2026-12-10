@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert } from 'react-native'
+import { extractDayColour } from '../../../lib/colour/extractDayColour'
 import { getDay, upsertDayPhoto } from '../../../lib/repositories/day'
 import { deletePhoto } from '../../../lib/storage/photoStorage'
 import { CaptureResult } from '../types'
@@ -31,6 +32,9 @@ export function useCapture(onSaved?: (date: string) => void) {
     }
 
     const coords = result.exifGps ?? result.deviceGps
+    // Awaited so the row is complete when day detail opens — saving null first would show a white
+    // date label that flips to the colour afterwards. Never throws; null just means a neutral day.
+    const dayColour = await extractDayColour(result.localPath)
     await upsertDayPhoto({
       date: targetDate,
       photo_path: result.localPath,
@@ -38,7 +42,7 @@ export function useCapture(onSaved?: (date: string) => void) {
       longitude: coords?.longitude ?? null,
       location_name: result.locationName,
       location_source: result.locationSource,
-      day_color: null,
+      day_color: dayColour,
     })
 
     onSaved?.(targetDate)
