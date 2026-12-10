@@ -43,6 +43,9 @@ const mockRequestCameraPermission = jest.fn()
 const mockRequestMediaLibraryPermission = jest.fn()
 const mockLaunchCameraAsync = jest.fn()
 const mockLaunchImageLibraryAsync = jest.fn()
+const mockGetPhotoDaysMissingColour = jest.fn()
+const mockUpdateDayColour = jest.fn()
+const mockExtractDayColour = jest.fn()
 const mockSavePhoto = jest.fn()
 const mockDeletePhoto = jest.fn()
 
@@ -51,6 +54,12 @@ jest.mock('../../../../lib/repositories/day', () => ({
   getDay: (...args: unknown[]) => mockGetDay(...args),
   upsertDayPhoto: (...args: unknown[]) => mockUpsertDayPhoto(...args),
   clearPhoto: (...args: [string]) => mockClearPhoto(...args),
+  getPhotoDaysMissingColour: () => mockGetPhotoDaysMissingColour(),
+  updateDayColour: (...args: unknown[]) => mockUpdateDayColour(...args),
+}))
+
+jest.mock('../../../../lib/colour/extractDayColour', () => ({
+  extractDayColour: (...args: unknown[]) => mockExtractDayColour(...args),
 }))
 
 jest.mock('../../../capture/hooks/useCapturePermissions', () => ({
@@ -399,6 +408,32 @@ describe('CalendarScreen', () => {
       await renderScreen()
 
       expect(screen.queryByLabelText('Delete photo')).toBeNull()
+    })
+  })
+
+  describe('hidden diagnostics', () => {
+    it('fills in missing colours from the diagnostics alert and refreshes the calendar', async () => {
+      mockStore = [makeEntry('2026-07-20')]
+      mockGetPhotoDaysMissingColour.mockResolvedValue([
+        { date: '2026-07-20', photo_path: '/photos/2026-07-20.jpg' },
+      ])
+      mockExtractDayColour.mockResolvedValue('#112233')
+      mockUpdateDayColour.mockResolvedValue(undefined)
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+      await renderScreen()
+      const loadsBefore = mockGetAllDays.mock.calls.length
+
+      await fireEvent(screen.getByLabelText("Add today's photo"), 'pressIn')
+      await act(() => jest.advanceTimersByTime(13_000))
+      const [title, , buttons] = alertSpy.mock.calls[0]
+      expect(title).toBe('Diagnostics')
+      const generate = (buttons as AlertButton[]).find((b) => b.text === 'Generate colours')
+      await act(async () => {
+        await (generate?.onPress as () => Promise<void>)()
+      })
+
+      expect(mockGetAllDays.mock.calls.length).toBeGreaterThan(loadsBefore)
+      expect(alertSpy).toHaveBeenLastCalledWith('Colours generated', '1 day filled.')
     })
   })
 })
