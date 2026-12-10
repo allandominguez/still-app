@@ -1,7 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { IconArrowDown, IconArrowForwardUp, IconPlus } from '@tabler/icons-react-native'
-import * as Sharing from 'expo-sharing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Animated, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -10,10 +9,11 @@ import { PhotoPreview } from '../../capture/components/PhotoPreview'
 import { SavingOverlay } from '../../capture/components/SavingOverlay'
 import { useCapture } from '../../capture/hooks/useCapture'
 import { Colors, Radii, Spacing, Typography } from '../../../lib/design'
-import { getTraceLogUri, trace } from '../../../lib/logging/trace'
+import { trace } from '../../../lib/logging/trace'
 import { RootStackParamList } from '../../../navigation/types'
 import { useCalendarData } from '../hooks/useCalendarData'
 import { useDayActionMenu } from '../hooks/useDayActionMenu'
+import { useDiagnosticsAlert } from '../hooks/useDiagnosticsAlert'
 import { useHoldToUnlock } from '../hooks/useHoldToUnlock'
 import { useMonthPager } from '../hooks/useMonthPager'
 import { MONTH_NAMES } from '../utils'
@@ -53,17 +53,8 @@ export function CalendarScreen({ navigation }: Props) {
   // displayMonths is ascending (oldest first), so the current month is always last.
   const isViewingCurrentMonth = currentIndex === displayMonths.length - 1
 
-  const handleShareLogs = async () => {
-    const uri = getTraceLogUri()
-    if (!uri) return
-    await Sharing.shareAsync(uri)
-  }
-  const holdToUnlock = useHoldToUnlock(() => {
-    Alert.alert('Share diagnostic logs?', 'Exports the local diagnostic log for this device.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Share', onPress: handleShareLogs },
-    ])
-  })
+  const diagnostics = useDiagnosticsAlert(refresh)
+  const holdToUnlock = useHoldToUnlock(diagnostics.open)
 
   // 0 = streak counter, 1 = jump-back control; both stay mounted and crossfade via this value.
   const footerTransition = useRef(new Animated.Value(isViewingCurrentMonth ? 0 : 1)).current

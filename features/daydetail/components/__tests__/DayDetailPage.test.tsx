@@ -52,8 +52,7 @@ function makeEntry(overrides: Partial<DayEntry> = {}): DayEntry {
     location_source: null,
     created_at: '2026-06-08T00:00:00.000Z',
     updated_at: '2026-06-08T00:00:00.000Z',
-    accent_color: null,
-    share_color: null,
+    day_color: null,
     ...overrides,
   }
 }

@@ -54,7 +54,7 @@ export function buildMonthCells(
     cells.push({
       date,
       dayNumber: day,
-      accentColor: entry?.accent_color ?? null,
+      accentColor: entry?.day_color ?? null,
       hasPhoto: !!entry?.photo_path,
       isToday: date === today,
       isFuture: date > today,

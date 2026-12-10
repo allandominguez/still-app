@@ -1,9 +1,10 @@
 import { extractDayColour } from '../extractDayColour'
 import * as readPixelsModule from '../readPixels'
 
-// A real 2×1 RGB PNG: one pixel (200,100,100), one (100,100,100). Their average is (150,100,100),
-// which at +80% saturation works out by hand to (170,80,80), so the whole chain runs for real and
-// only the device (manipulator and file system) is mocked.
+// A real 2×1 RGB PNG: one pixel (200,100,100), one (100,100,100). The vivid pixel counts about 78
+// times more than the grey one, so the colourful average works out by hand to (198.7,100,100),
+// i.e. #c76464. The whole chain runs for real and only the device (manipulator and file system)
+// is mocked.
 const PNG_TWO_PIXELS = Uint8Array.from([
   137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 1, 8, 2, 0, 0,
   0, 0, 0, 0, 0, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 56, 145, 2, 2, 0, 10, 147, 2, 189, 0, 0,
@@ -40,8 +41,8 @@ beforeEach(() => {
 })
 
 describe('extractDayColour', () => {
-  it("returns the photo's average colour with its saturation boosted by 80%, as hex", async () => {
-    expect(await extractDayColour('file:///photos/1.jpg')).toBe('#aa5050')
+  it("returns the photo's colourful average as hex, with vivid pixels counting for more", async () => {
+    expect(await extractDayColour('file:///photos/1.jpg')).toBe('#c76464')
   })
 
   it('returns null when the photo cannot be read', async () => {

@@ -6,7 +6,7 @@ import { useDeletePhoto } from '../../../lib/hooks/useDeletePhoto'
 import { trace } from '../../../lib/logging/trace'
 import { DayEntry } from '../../../lib/repositories/day'
 import { useNoteEditor } from '../hooks/useNoteEditor'
-import { formatDateOverlayLabel, pickNotePlaceholder } from '../utils'
+import { formatDateOverlayLabel, overlayColour, pickNotePlaceholder } from '../utils'
 import { DateOverlay } from './DateOverlay'
 import { DetailOverlay } from './DetailOverlay'
 import { PageBlur } from './PageBlur'
@@ -98,7 +98,7 @@ export function DayDetailPage({
         <DateOverlay
           label={formatDateOverlayLabel(entry.date)}
           accessibilityLabel={formatDateAccessibilityLabel(entry.date)}
-          accentColor={entry.accent_color}
+          accentColor={overlayColour(entry.day_color)}
           visible={dateOverlayVisible}
         />
       )}

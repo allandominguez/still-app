@@ -10,8 +10,7 @@
 //   location_source  TEXT    -- 'exif' | 'device' | 'place'
 //   created_at       TEXT  NOT NULL
 //   updated_at       TEXT  NOT NULL
-//   accent_color     TEXT    -- hex string e.g. '#A3C4F5'; vibrant swatch cached at photo save time
-//   share_color      TEXT    -- colour name key e.g. 'blue'; mapped to circle emoji at share time
+//   day_color        TEXT    -- hex string e.g. '#A3C4F5'; photo's dominant colour; null if not extracted
 //
 // settings
 //   key              TEXT  PK NOT NULL
@@ -19,5 +18,6 @@
 
 import { migration as v1 } from './migrations/001_initial_schema'
 import { migration as v2 } from './migrations/002_add_color_columns'
+import { migration as v3 } from './migrations/003_day_color'
 
-export const migrations: string[] = [v1, v2]
+export const migrations: string[] = [v1, v2, v3]
