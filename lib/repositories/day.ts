@@ -97,6 +97,20 @@ export async function getPhotoDaysMissingColour(): Promise<PhotoDayMissingColour
   )
 }
 
+// Matches on photo_path as well as date so a colour extracted from one photo is never written
+// onto a day whose photo was deleted or replaced while the extraction was running.
+export async function updateDayColour(
+  date: string,
+  photoPath: string,
+  dayColour: string,
+): Promise<void> {
+  const db = await openDatabase()
+  await db.runAsync(
+    'UPDATE day_entries SET day_color = ?, updated_at = ? WHERE date = ? AND photo_path = ?',
+    [dayColour, new Date().toISOString(), date, photoPath],
+  )
+}
+
 export async function deleteDay(date: string): Promise<void> {
   const db = await openDatabase()
   await db.runAsync('DELETE FROM day_entries WHERE date = ?', [date])

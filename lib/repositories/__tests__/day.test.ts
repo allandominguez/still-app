@@ -6,6 +6,7 @@ import {
   getAllDays,
   getDay,
   getPhotoDaysMissingColour,
+  updateDayColour,
   updateNoteText,
   upsertDay,
   upsertDayPhoto,
@@ -110,6 +111,13 @@ jest.mock('expo-sqlite', () => ({
           created_at: existing ? (existing.created_at as string) : created_at,
           updated_at,
         })
+      } else if (/update day_entries set day_color/i.test(sql)) {
+        const [day_color, updated_at, date, photo_path] = params as [string, string, string, string]
+        const existing = mockDayStore.get(date)
+        // Stands in for the `AND photo_path = ?` guard, as the mock has no SQL engine.
+        if (existing && existing.photo_path === photo_path) {
+          mockDayStore.set(date, { ...existing, day_color, updated_at })
+        }
       } else if (/update day_entries set note_text/i.test(sql)) {
         const [note_text, updated_at, date] = params as [string | null, string, string]
         const existing = mockDayStore.get(date)
@@ -337,6 +345,42 @@ describe('getPhotoDaysMissingColour', () => {
     await upsertDay(makeInput({ date: '2026-06-08', photo_path: null, note_text: 'Just a note' }))
 
     expect(await getPhotoDaysMissingColour()).toEqual([])
+  })
+})
+
+describe('updateDayColour', () => {
+  it('stores the colour for the day without touching its note or photo', async () => {
+    await upsertDay(makeInput({ photo_path: '/photo.jpg', note_text: 'A great day' }))
+
+    await updateDayColour('2026-06-08', '/photo.jpg', '#A3C4F5')
+
+    const entry = await getDay('2026-06-08')
+    expect(entry?.day_color).toBe('#A3C4F5')
+    expect(entry?.note_text).toBe('A great day')
+    expect(entry?.photo_path).toBe('/photo.jpg')
+  })
+
+  it('does not write a colour onto a day whose photo has since been replaced', async () => {
+    await upsertDay(makeInput({ photo_path: '/new.jpg' }))
+
+    await updateDayColour('2026-06-08', '/old.jpg', '#A3C4F5')
+
+    expect((await getDay('2026-06-08'))?.day_color).toBeNull()
+  })
+
+  it('does not write a colour onto a day whose photo has since been deleted', async () => {
+    await upsertDay(makeInput({ photo_path: '/photo.jpg', note_text: 'Kept' }))
+    await clearPhoto('2026-06-08')
+
+    await updateDayColour('2026-06-08', '/photo.jpg', '#A3C4F5')
+
+    expect((await getDay('2026-06-08'))?.day_color).toBeNull()
+  })
+
+  it('does nothing when the day does not exist', async () => {
+    await updateDayColour('2026-06-08', '/photo.jpg', '#A3C4F5')
+
+    expect(await getDay('2026-06-08')).toBeNull()
   })
 })
 
