@@ -30,7 +30,7 @@ jest.mock('expo-sqlite', () => ({
       return []
     }),
     runAsync: jest.fn().mockImplementation(async (sql: string, params?: unknown[]) => {
-      if (/insert into day_entries/i.test(sql) && params!.length === 11) {
+      if (/insert into day_entries/i.test(sql) && params!.length === 10) {
         const [
           date,
           photo_path,
@@ -39,8 +39,7 @@ jest.mock('expo-sqlite', () => ({
           longitude,
           location_name,
           location_source,
-          accent_color,
-          share_color,
+          day_color,
           created_at,
           updated_at,
         ] = params as [
@@ -49,7 +48,6 @@ jest.mock('expo-sqlite', () => ({
           string | null,
           number | null,
           number | null,
-          string | null,
           string | null,
           string | null,
           string | null,
@@ -65,8 +63,7 @@ jest.mock('expo-sqlite', () => ({
           longitude,
           location_name,
           location_source,
-          accent_color,
-          share_color,
+          day_color,
           created_at: existing ? (existing.created_at as string) : created_at,
           updated_at,
         })
@@ -78,8 +75,7 @@ jest.mock('expo-sqlite', () => ({
           longitude,
           location_name,
           location_source,
-          accent_color,
-          share_color,
+          day_color,
           created_at,
           updated_at,
         ] = params as [
@@ -87,7 +83,6 @@ jest.mock('expo-sqlite', () => ({
           string | null,
           number | null,
           number | null,
-          string | null,
           string | null,
           string | null,
           string | null,
@@ -103,8 +98,7 @@ jest.mock('expo-sqlite', () => ({
           longitude,
           location_name,
           location_source,
-          accent_color,
-          share_color,
+          day_color,
           created_at: existing ? (existing.created_at as string) : created_at,
           updated_at,
         })
@@ -125,8 +119,7 @@ jest.mock('expo-sqlite', () => ({
             longitude: null,
             location_name: null,
             location_source: null,
-            accent_color: null,
-            share_color: null,
+            day_color: null,
             updated_at,
           })
         }
@@ -146,8 +139,7 @@ const makeInput = (overrides: Partial<DayEntryInput> = {}): DayEntryInput => ({
   longitude: null,
   location_name: null,
   location_source: null,
-  accent_color: null,
-  share_color: null,
+  day_color: null,
   ...overrides,
 })
 
@@ -158,8 +150,7 @@ const makePhotoInput = (overrides: Partial<DayPhotoInput> = {}): DayPhotoInput =
   longitude: null,
   location_name: null,
   location_source: null,
-  accent_color: null,
-  share_color: null,
+  day_color: null,
   ...overrides,
 })
 
@@ -220,29 +211,26 @@ describe('upsertDay', () => {
     expect(entry?.location_source).toBe('device')
   })
 
-  it('stores and retrieves accent_color and share_color', async () => {
-    await upsertDay(makeInput({ accent_color: '#A3C4F5', share_color: 'blue' }))
+  it('stores and retrieves day_color', async () => {
+    await upsertDay(makeInput({ day_color: '#A3C4F5' }))
 
     const entry = await getDay('2026-06-08')
-    expect(entry?.accent_color).toBe('#A3C4F5')
-    expect(entry?.share_color).toBe('blue')
+    expect(entry?.day_color).toBe('#A3C4F5')
   })
 
-  it('stores null for accent_color and share_color when not provided', async () => {
+  it('stores null for day_color when not provided', async () => {
     await upsertDay(makeInput())
 
     const entry = await getDay('2026-06-08')
-    expect(entry?.accent_color).toBeNull()
-    expect(entry?.share_color).toBeNull()
+    expect(entry?.day_color).toBeNull()
   })
 
-  it('overwrites accent_color and share_color on update', async () => {
-    await upsertDay(makeInput({ accent_color: '#111111', share_color: 'black' }))
-    await upsertDay(makeInput({ accent_color: '#A3C4F5', share_color: 'blue' }))
+  it('overwrites day_color on update', async () => {
+    await upsertDay(makeInput({ day_color: '#111111' }))
+    await upsertDay(makeInput({ day_color: '#A3C4F5' }))
 
     const entry = await getDay('2026-06-08')
-    expect(entry?.accent_color).toBe('#A3C4F5')
-    expect(entry?.share_color).toBe('blue')
+    expect(entry?.day_color).toBe('#A3C4F5')
   })
 })
 
@@ -357,8 +345,7 @@ describe('clearPhoto', () => {
         longitude: -0.1278,
         location_name: 'London',
         location_source: 'device',
-        accent_color: '#A3C4F5',
-        share_color: 'blue',
+        day_color: '#A3C4F5',
       }),
     )
 
@@ -370,8 +357,7 @@ describe('clearPhoto', () => {
     expect(entry?.longitude).toBeNull()
     expect(entry?.location_name).toBeNull()
     expect(entry?.location_source).toBeNull()
-    expect(entry?.accent_color).toBeNull()
-    expect(entry?.share_color).toBeNull()
+    expect(entry?.day_color).toBeNull()
   })
 
   it('preserves note_text and created_at', async () => {

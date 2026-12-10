@@ -98,7 +98,7 @@ export function DayDetailPage({
         <DateOverlay
           label={formatDateOverlayLabel(entry.date)}
           accessibilityLabel={formatDateAccessibilityLabel(entry.date)}
-          accentColor={entry.accent_color}
+          accentColor={entry.day_color}
           visible={dateOverlayVisible}
         />
       )}

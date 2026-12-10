@@ -34,8 +34,7 @@ const mockClearPhoto = jest.fn(async (date: string) => {
           longitude: null,
           location_name: null,
           location_source: null,
-          accent_color: null,
-          share_color: null,
+          day_color: null,
         }
       : e,
   )
@@ -103,8 +102,7 @@ function makeEntry(date: string, photoPath: string | null = `/photos/${date}.jpg
     location_source: null,
     created_at: `${date}T12:00:00.000Z`,
     updated_at: `${date}T12:00:00.000Z`,
-    accent_color: null,
-    share_color: null,
+    day_color: null,
   }
 }
 

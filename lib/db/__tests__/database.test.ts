@@ -128,4 +128,18 @@ describe('openDatabase', () => {
 
     expect(calls.slice(-expected.length)).toEqual(expected)
   })
+
+  it('upgrades a database left at version 2 by applying only the day_color migration', async () => {
+    mockGetFirstAsync.mockResolvedValueOnce({ user_version: 2 })
+
+    const { openDatabase } = require('../database')
+    await openDatabase()
+
+    const calls = mockExecAsync.mock.calls.map((call) => call[0])
+    const afterPragmas = calls.slice(calls.indexOf('PRAGMA busy_timeout = 3000') + 1)
+
+    expect(afterPragmas).toEqual([migrations[2], 'PRAGMA user_version = 3'])
+    expect(migrations[2]).toMatch(/RENAME COLUMN accent_color TO day_color/)
+    expect(migrations[2]).toMatch(/DROP COLUMN share_color/)
+  })
 })

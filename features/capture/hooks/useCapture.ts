@@ -38,8 +38,7 @@ export function useCapture(onSaved?: (date: string) => void) {
       longitude: coords?.longitude ?? null,
       location_name: result.locationName,
       location_source: result.locationSource,
-      accent_color: null,
-      share_color: null,
+      day_color: null,
     })
 
     onSaved?.(targetDate)

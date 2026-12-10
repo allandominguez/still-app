@@ -218,8 +218,7 @@ describe('useCapture', () => {
         longitude: -122.4194,
         location_name: 'Mission District',
         location_source: 'exif',
-        accent_color: null,
-        share_color: null,
+        day_color: null,
       })
     })
 
