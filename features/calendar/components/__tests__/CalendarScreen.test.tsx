@@ -237,6 +237,33 @@ describe('CalendarScreen', () => {
       expect(navigation.navigate).toHaveBeenCalledWith('DayDetail', { date: '2026-07-21' })
     })
 
+    it("shows a newly captured photo's colour on its calendar dot", async () => {
+      mockRequestMediaLibraryPermission.mockResolvedValue('granted')
+      mockLaunchImageLibraryAsync.mockResolvedValue({
+        canceled: false,
+        assets: [{ uri: 'content://gallery/photo.jpg', exif: undefined }],
+      })
+      mockSavePhoto.mockResolvedValue('file://documents/photos/backfill.jpg')
+      mockExtractDayColour.mockResolvedValue('#c8553d')
+      mockUpsertDayPhoto.mockImplementationOnce(async (entry: DayEntry) => {
+        mockStore = [
+          ...mockStore,
+          { ...makeEntry(entry.date, entry.photo_path), day_color: entry.day_color },
+        ]
+      })
+      const { unmount } = await renderScreen()
+
+      await pressCell('21, add photo')
+      await press('Choose from gallery')
+      await press('Use photo')
+      // Capture hands off to day detail; coming back re-reads the days, which a fresh render stands
+      // in for here because the real focus event can't fire in this harness.
+      await unmount()
+      await renderScreen()
+
+      expect(screen.getByTestId('photo-dot')).toHaveStyle({ backgroundColor: '#c8553d' })
+    })
+
     it('shows a saving indicator while a camera-captured photo is being saved', async () => {
       mockRequestCameraPermission.mockResolvedValue('granted')
       mockLaunchCameraAsync.mockResolvedValue({
