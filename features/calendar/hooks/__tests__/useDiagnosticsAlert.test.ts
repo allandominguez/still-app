@@ -14,6 +14,7 @@ jest.mock('expo-sharing', () => ({
 
 jest.mock('../../../../lib/logging/trace', () => ({
   getTraceLogUri: () => mockGetTraceLogUri(),
+  trace: jest.fn(),
 }))
 
 jest.mock('../../../../lib/colour/extractDayColour', () => ({

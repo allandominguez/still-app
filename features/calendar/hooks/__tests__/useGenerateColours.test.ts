@@ -4,6 +4,11 @@ import { useGenerateColours } from '../useGenerateColours'
 const mockExtractDayColour = jest.fn()
 const mockGetPhotoDaysMissingColour = jest.fn()
 const mockUpdateDayColour = jest.fn()
+const mockTrace = jest.fn()
+
+jest.mock('../../../../lib/logging/trace', () => ({
+  trace: (...args: unknown[]) => mockTrace(...args),
+}))
 
 jest.mock('../../../../lib/colour/extractDayColour', () => ({
   extractDayColour: (...args: unknown[]) => mockExtractDayColour(...args),
@@ -161,5 +166,77 @@ describe('useGenerateColours', () => {
     })
 
     expect(outcome).toEqual({ filled: 1, failed: 0 })
+  })
+  describe('tracing', () => {
+    it('leaves a trail of the dates it filled, the ones it could not, and the totals', async () => {
+      mockGetPhotoDaysMissingColour.mockResolvedValue([JUNE_8, JUNE_7])
+      mockExtractDayColour.mockResolvedValueOnce('#112233').mockResolvedValueOnce(null)
+      const { result } = await renderHook(() => useGenerateColours(jest.fn()))
+
+      await act(async () => {
+        await result.current.generateColours()
+      })
+
+      expect(mockTrace.mock.calls).toEqual([
+        ['[generateColours] start', { count: 2 }],
+        ['[generateColours] day', { date: '2026-06-08', outcome: 'filled' }],
+        ['[generateColours] day', { date: '2026-06-07', outcome: 'unreadable' }],
+        ['[generateColours] done', { filled: 1, failed: 1 }],
+      ])
+    })
+
+    it('records a day whose colour could not be saved', async () => {
+      mockGetPhotoDaysMissingColour.mockResolvedValue([JUNE_8])
+      mockExtractDayColour.mockResolvedValue('#112233')
+      mockUpdateDayColour.mockRejectedValueOnce(new Error('SQLITE_BUSY'))
+      const { result } = await renderHook(() => useGenerateColours(jest.fn()))
+
+      await act(async () => {
+        await result.current.generateColours()
+      })
+
+      expect(mockTrace).toHaveBeenCalledWith('[generateColours] day', {
+        date: '2026-06-08',
+        outcome: 'save failed',
+      })
+    })
+
+    it('records that a run was aborted when the days could not be looked up', async () => {
+      mockGetPhotoDaysMissingColour.mockRejectedValue(new Error('SQLITE_BUSY'))
+      const { result } = await renderHook(() => useGenerateColours(jest.fn()))
+
+      await act(async () => {
+        await expect(result.current.generateColours()).rejects.toThrow()
+      })
+
+      expect(mockTrace).toHaveBeenCalledWith('[generateColours] aborted', { reason: 'Error' })
+    })
+
+    it('still records an aborted run when the failure is not a proper error', async () => {
+      mockGetPhotoDaysMissingColour.mockRejectedValue('database is locked')
+      const { result } = await renderHook(() => useGenerateColours(jest.fn()))
+
+      await act(async () => {
+        await expect(result.current.generateColours()).rejects.toBe('database is locked')
+      })
+
+      expect(mockTrace).toHaveBeenCalledWith('[generateColours] aborted', { reason: 'unknown' })
+    })
+
+    it('never puts a photo path, colour or error message in a trace', async () => {
+      mockGetPhotoDaysMissingColour.mockResolvedValue([JUNE_8, JUNE_7])
+      mockExtractDayColour.mockResolvedValueOnce('#112233').mockResolvedValueOnce(null)
+      mockUpdateDayColour.mockRejectedValueOnce(new Error('SQLITE_BUSY at /private/path'))
+      const { result } = await renderHook(() => useGenerateColours(jest.fn()))
+
+      await act(async () => {
+        await result.current.generateColours()
+      })
+
+      const everything = JSON.stringify(mockTrace.mock.calls)
+      expect(everything).not.toContain('photos/')
+      expect(everything).not.toContain('#112233')
+      expect(everything).not.toContain('SQLITE_BUSY')
+    })
   })
 })
